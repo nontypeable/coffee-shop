@@ -117,6 +117,11 @@ class User(ABC):
         self.last_name = new_last_name
         self._events.append(UserLastNameChanged(aggregate_id=self.id, occured_at=now))
 
+    def pull_events(self) -> list[DomainEvent]:
+        result = list(self._events) 
+        self._events.clear()
+        return result
+
 
 @dataclass
 class Customer(User):
