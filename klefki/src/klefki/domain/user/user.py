@@ -4,11 +4,13 @@ from dataclasses import dataclass, field
 from typing import ClassVar, Final
 from uuid import UUID, uuid4
 
+from klefki.domain.event import DomainEvent
 from klefki.domain.user.error import (
     EmailRequired,
     FirstNameRequired,
     InvalidEmail,
     LastNameRequired,
+    PasswordRequired,
 )
 
 EMAIL_PATTERN: Final[re.Pattern] = re.compile(
@@ -16,18 +18,16 @@ EMAIL_PATTERN: Final[re.Pattern] = re.compile(
 )
 
 
-
-
 @dataclass
 class User(ABC):
     kind: ClassVar[str] = "user"
 
-    email: str 
+    email: str
     password_hash: str = field(repr=False)
     first_name: str
     last_name: str
 
-    _events: list[object] = field(default_factory=list, init=False, repr=False)
+    _events: list[DomainEvent] = field(default_factory=list, init=False, repr=False)
 
     id: UUID = field(default_factory=uuid4)
 
@@ -37,6 +37,9 @@ class User(ABC):
             raise EmailRequired()
         if not re.match(EMAIL_PATTERN, self.email):
             raise InvalidEmail()
+
+        if not self.password_hash:
+            raise PasswordRequired()
 
         self.first_name = self.first_name.strip()
         if not self.first_name:

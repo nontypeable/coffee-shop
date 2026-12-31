@@ -14,6 +14,9 @@ class EmailRequired(UserError):
 class InvalidEmail(UserError):
     default_message: ClassVar[str] = "invalid email"
 
+class PasswordRequired(UserError):
+    default_message: ClassVar[str] = "password is required"
+
 
 class FirstNameRequired(UserError):
     default_message: ClassVar[str] = "first name is required"
