@@ -1,7 +1,8 @@
 import re
 from abc import ABC
 from dataclasses import dataclass, field
-from typing import ClassVar, Final
+from datetime import datetime
+from typing import ClassVar, Final, Self
 from uuid import UUID, uuid4
 
 from klefki.domain.event import DomainEvent
@@ -11,6 +12,13 @@ from klefki.domain.user.error import (
     InvalidEmail,
     LastNameRequired,
     PasswordRequired,
+)
+from klefki.domain.user.event import (
+    UserEmailChanged,
+    UserFirstNameChanged,
+    UserLastNameChanged,
+    UserPasswordChanged,
+    UserRegistred,
 )
 
 EMAIL_PATTERN: Final[re.Pattern] = re.compile(
@@ -49,13 +57,65 @@ class User(ABC):
         if not self.last_name:
             raise LastNameRequired()
 
-    def change_email(self, new_email: str) -> None: ...
+    @classmethod
+    def register(
+        cls,
+        email: str,
+        password_hash: str,
+        first_name: str,
+        last_name: str,
+        now: datetime,
+    ) -> Self:
+        user = cls(email, password_hash, first_name, last_name)
+        user._events.append(UserRegistred(aggregate_id=user.id, occured_at=now))
+        return user
 
-    def change_password_hash(self, new_password_hash: str) -> None: ...
+    def change_email(self, new_email: str, now: datetime) -> None:
+        new_email = new_email.strip()
 
-    def change_first_name(self, new_first_name: str) -> None: ...
+        if self.email == new_email:
+            return
+        if not new_email:
+            raise EmailRequired()
+        if not re.match(EMAIL_PATTERN, new_email):
+            raise InvalidEmail()
 
-    def change_last_name(self, new_last_name: str) -> None: ...
+        self.email = new_email
+        self._events.append(UserEmailChanged(aggregate_id=self.id, occured_at=now))
+
+    def change_password_hash(self, new_password_hash: str, now: datetime) -> None:
+        if self.password_hash == new_password_hash:
+            return
+
+        if not new_password_hash:
+            raise PasswordRequired()
+
+        self.password_hash = new_password_hash
+        self._events.append(UserPasswordChanged(aggregate_id=self.id, occured_at=now))
+
+    def change_first_name(self, new_first_name: str, now: datetime) -> None:
+        new_first_name = new_first_name.strip()
+
+        if self.first_name == new_first_name:
+            return
+
+        if not new_first_name:
+            raise FirstNameRequired()
+
+        self.first_name = new_first_name
+        self._events.append(UserFirstNameChanged(aggregate_id=self.id, occured_at=now))
+
+    def change_last_name(self, new_last_name: str, now: datetime) -> None:
+        new_last_name = new_last_name.strip()
+
+        if self.last_name == new_last_name:
+            return
+
+        if not new_last_name:
+            raise LastNameRequired()
+
+        self.last_name = new_last_name
+        self._events.append(UserLastNameChanged(aggregate_id=self.id, occured_at=now))
 
 
 @dataclass
