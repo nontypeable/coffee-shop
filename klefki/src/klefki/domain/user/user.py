@@ -1,44 +1,33 @@
 import re
-from abc import ABC, abstractmethod
+from abc import ABC
 from dataclasses import dataclass, field
 from typing import ClassVar, Final
 from uuid import UUID, uuid4
 
-from klefki.domain.error import DomainError
+from klefki.domain.user.error import (
+    EmailRequired,
+    FirstNameRequired,
+    InvalidEmail,
+    LastNameRequired,
+)
 
 EMAIL_PATTERN: Final[re.Pattern] = re.compile(
     r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
 )
 
 
-class UserError(DomainError):
-    default_message: ClassVar[str] = "user error"
-
-
-class EmailRequired(UserError):
-    default_message: ClassVar[str] = "email is required"
-
-
-class InvalidEmail(UserError):
-    default_message: ClassVar[str] = "invalid email"
-
-
-class FirstNameRequired(UserError):
-    default_message: ClassVar[str] = "first name is required"
-
-
-class LastNameRequired(UserError):
-    default_message: ClassVar[str] = "last name is required"
 
 
 @dataclass
 class User(ABC):
     kind: ClassVar[str] = "user"
 
-    email: str = field(repr=False)
+    email: str 
     password_hash: str = field(repr=False)
     first_name: str
     last_name: str
+
+    _events: list[object] = field(default_factory=list, init=False, repr=False)
 
     id: UUID = field(default_factory=uuid4)
 
@@ -57,16 +46,12 @@ class User(ABC):
         if not self.last_name:
             raise LastNameRequired()
 
-    @abstractmethod
     def change_email(self, new_email: str) -> None: ...
 
-    @abstractmethod
     def change_password_hash(self, new_password_hash: str) -> None: ...
 
-    @abstractmethod
     def change_first_name(self, new_first_name: str) -> None: ...
 
-    @abstractmethod
     def change_last_name(self, new_last_name: str) -> None: ...
 
 
