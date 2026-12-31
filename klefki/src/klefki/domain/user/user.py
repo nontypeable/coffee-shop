@@ -1,8 +1,8 @@
 import re
-from abc import ABC
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import ClassVar, Final, Self
+from enum import StrEnum, auto
+from typing import Final, Self
 from uuid import UUID, uuid4
 
 from klefki.domain.event import DomainEvent
@@ -25,15 +25,19 @@ EMAIL_PATTERN: Final[re.Pattern] = re.compile(
     r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
 )
 
+class UserRole(StrEnum):
+    CUSTOMER = auto()
+    EMPLOYEE = auto()
+    ADMIN = auto()
+
 
 @dataclass
-class User(ABC):
-    kind: ClassVar[str] = "user"
-
+class User:
     email: str
     password_hash: str = field(repr=False)
     first_name: str
     last_name: str
+    role: UserRole = UserRole.CUSTOMER
 
     _events: list[DomainEvent] = field(default_factory=list, init=False, repr=False)
 
@@ -118,21 +122,6 @@ class User(ABC):
         self._events.append(UserLastNameChanged(aggregate_id=self.id, occured_at=now))
 
     def pull_events(self) -> list[DomainEvent]:
-        result = list(self._events) 
+        result = list(self._events)
         self._events.clear()
         return result
-
-
-@dataclass
-class Customer(User):
-    kind: ClassVar[str] = "customer"
-
-
-@dataclass
-class Employee(User):
-    kind: ClassVar[str] = "employee"
-
-
-@dataclass
-class Admin(User):
-    kind: ClassVar[str] = "admin"
