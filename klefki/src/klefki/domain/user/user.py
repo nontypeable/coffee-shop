@@ -98,6 +98,15 @@ class User:
         self._events.append(UserPasswordChanged(aggregate_id=self.id, occured_at=now))
 
     def change_first_name(self, new_first_name: str, now: datetime) -> None:
+        """Изменить имя пользователя.
+
+        Args:
+            new_first_name (str): новое имя пользователя.
+            now (datetime): время фиксации изменения в агрегате (UTC, timezone-aware).
+
+        Raises:
+            FirstNameRequired: если имя после очистки оказалось пустым.
+        """
         new_first_name = new_first_name.strip()
 
         if self.first_name == new_first_name:
@@ -110,6 +119,15 @@ class User:
         self._events.append(UserFirstNameChanged(aggregate_id=self.id, occured_at=now))
 
     def change_last_name(self, new_last_name: str, now: datetime) -> None:
+        """Изменить фамилию пользователя.
+
+        Args:
+            new_last_name (str): новая фамилия пользователя.
+            now (datetime): время фиксации изменения в агрегате (UTC, timezone-aware).
+
+        Raises:
+            LastNameRequired: если фамилия после очистки оказалась пустой.
+        """
         new_last_name = new_last_name.strip()
 
         if self.last_name == new_last_name:
@@ -122,6 +140,13 @@ class User:
         self._events.append(UserLastNameChanged(aggregate_id=self.id, occured_at=now))
 
     def pull_events(self) -> list[DomainEvent]:
+        """Получить все доменные события пользователя.
+
+        Буфер событий при этом очищается!
+
+        Returns:
+            list[DomainEvent]: список всех доменных событий пользователя.
+        """
         result = list(self._events)
         self._events.clear()
         return result
