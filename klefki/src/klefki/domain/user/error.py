@@ -25,3 +25,6 @@ class FirstNameRequired(UserError):
 
 class LastNameRequired(UserError):
     default_message: ClassVar[str] = "last name is required"
+
+class RoleRequired(UserError):
+    default_message: ClassVar[str] = "user role is required"

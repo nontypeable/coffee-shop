@@ -1,3 +1,5 @@
+"""Доменная логика сущности пользователя."""
+
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -12,6 +14,7 @@ from klefki.domain.user.error import (
     InvalidEmail,
     LastNameRequired,
     PasswordRequired,
+    RoleRequired,
 )
 from klefki.domain.user.event import (
     UserEmailChanged,
@@ -26,6 +29,7 @@ EMAIL_PATTERN: Final[re.Pattern] = re.compile(
 )
 
 class UserRole(StrEnum):
+    """Возможные пользовательские роли."""
     CUSTOMER = auto()
     EMPLOYEE = auto()
     ADMIN = auto()
@@ -33,6 +37,15 @@ class UserRole(StrEnum):
 
 @dataclass
 class User:
+    """Доменная сущность пользователя.
+
+    Notes:
+        - email (str): обязательное поле, проходящее проверку через регулярное выражение.
+        - password_hash (str): обязательное поле, в repr(obj) не выводится.
+        - first_name (str): обязательное поле.
+        - last_name (str): обязательное поле.
+        - role (UserRole): обязательное поле.
+    """
     email: str
     password_hash: str = field(repr=False)
     first_name: str
@@ -44,6 +57,16 @@ class User:
     id: UUID = field(default_factory=uuid4)
 
     def __post_init__(self) -> None:
+        """Проверка инвариантов после создания объекта.
+
+        Raises:
+            EmailRequired: если поле ``email`` у объекта пустое.
+            InvalidEmail: если поле ``email`` не соответствует регулярному выражению, описвающему формат адреса электронной почты. 
+            PasswordRequired: если поле ``password_hash`` у объекта пустое.
+            FirstNameRequired: если поле ``first_name`` у объекта пустое.
+            LastNameRequired: если поле ``last_name`` у объекта пустое.
+            RoleRequired: если поле ``role`` у объекта пустое.
+        """
         self.email = self.email.strip()
         if not self.email:
             raise EmailRequired()
@@ -60,6 +83,9 @@ class User:
         self.last_name = self.last_name.strip()
         if not self.last_name:
             raise LastNameRequired()
+
+        if not self.role:
+            raise RoleRequired()
 
     @classmethod
     def register(
@@ -88,6 +114,9 @@ class User:
         self._events.append(UserEmailChanged(aggregate_id=self.id, occured_at=now))
 
     def change_password_hash(self, new_password_hash: str, now: datetime) -> None:
+        """
+
+        """
         if self.password_hash == new_password_hash:
             return
 
